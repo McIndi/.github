@@ -41,23 +41,46 @@ Pages from an Actions artifact, so a PR rule does not break it. But the
 site publishing routine (the mcindi-site-publish skill) commits to
 `main` directly, so it must switch to a branch and PR first.
 
-## Decisions to make first
+## Decisions (Cliff, 2026-11-30)
 
-1. **Approvals.** The plan requires a PR but 0 approvals, so either of
-   you can merge your own PR. Choose 1 approval only if the other person
-   will always review in time.
-2. **Admin bypass.** The plan lets repo admins bypass the rules only
-   through a PR (`bypass_mode: pull_request`). Admins can still merge a
-   PR with failing checks, but can never push to `main`. Pick "never"
-   instead if checks must hold for admins too, as they do today on adapt,
-   recut and runit.
-3. **muster.** It is private, so on Free it cannot be protected. You can
-   leave it as is, make it public, or move the org to GitHub Team, which
-   costs per user per month.
-4. **adapt's failing tests.** Fix them, or drop the test checks from its
-   rule until they pass.
-5. **Site publishing.** Change the routine to open a PR, or leave
-   mcindi.github.io out of the rule.
+1. **Approvals: 0.** Cliff and Brian can each merge their own PR.
+2. **Admin bypass: through a PR only** (`bypass_mode: pull_request`).
+   Admins can merge a PR with failing checks, but can never push to
+   `main`.
+3. **muster: leave it unprotected.** It is private, so on Free it gets
+   only the Dependabot features.
+4. **adapt: fix the failing tests**, then require `test (0.115.*)` and
+   `test (0.140.*)`.
+5. **Site publishing: through a PR.** The mcindi-site-publish routine
+   must push a branch and open a PR before mcindi.github.io gets its
+   ruleset.
+
+## Pilot: trailhead (2026-11-30)
+
+Done:
+
+- Step 2: Dependabot security updates, secret scanning, push
+  protection, private vulnerability reporting, and CodeQL default setup
+  with the extended suite. Alerts were already on.
+- Step 3: ruleset "Default branch" (id 28428352). `GET
+  repos/McIndi/trailhead/rules/branches/main` lists deletion,
+  non_fast_forward and pull_request.
+- Step 4: McIndi/trailhead#1 adds `.github/dependabot.yml`.
+- Step 5: McIndi/trailhead#2 (draft) adds CI through `python-ci.yml`,
+  pinned to `@org-defaults` until `v1` exists. Its checks are `ci / test
+  (Python 3.10)`, `ci / test (Python 3.12)`, `ci / test (Python 3.14)`
+  and `ci / audit`.
+
+The first run of #2 failed in 2 seconds: `astral-sh/setup-uv@v10` does
+not exist, because astral publishes only full version tags. The runner
+resolves every action before a job starts, so this broke every job, even
+with uv off. `python-ci.yml` now pins `v10.4.0`.
+
+Still to do on trailhead:
+
+- Try a direct push to `main` and confirm it is rejected.
+- Merge #1. After this PR merges and `v1` is tagged, change #2 to `@v1`,
+  merge it, and add its four checks to the ruleset.
 
 ## Step 1: fix adapt first
 
