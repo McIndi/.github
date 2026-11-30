@@ -64,23 +64,35 @@ Done:
   with the extended suite. Alerts were already on.
 - Step 3: ruleset "Default branch" (id 28428352). `GET
   repos/McIndi/trailhead/rules/branches/main` lists deletion,
-  non_fast_forward and pull_request.
-- Step 4: McIndi/trailhead#1 adds `.github/dependabot.yml`.
+  non_fast_forward and pull_request. Cliff tried a web edit of
+  README.md on `main`. GitHub refused the commit ("You can't commit to
+  main because it is a protected branch") and offered a branch and PR.
+- Step 4: McIndi/trailhead#1 added `.github/dependabot.yml` and is
+  merged. Dependabot then opened #3 (Actions) and #4 (pip).
 - Step 5: McIndi/trailhead#2 (draft) adds CI through `python-ci.yml`,
-  pinned to `@org-defaults` until `v1` exists. Its checks are `ci / test
-  (Python 3.10)`, `ci / test (Python 3.12)`, `ci / test (Python 3.14)`
-  and `ci / audit`.
+  pinned to a commit SHA on this repo's PR branch. Its checks are `ci /
+  test (Python 3.10)`, `ci / test (Python 3.12)`, `ci / test (Python
+  3.14)` and `ci / audit`.
 
-The first run of #2 failed in 2 seconds: `astral-sh/setup-uv@v10` does
-not exist, because astral publishes only full version tags. The runner
-resolves every action before a job starts, so this broke every job, even
-with uv off. `python-ci.yml` now pins `v10.4.0`.
+What the pilot found:
+
+- `astral-sh/setup-uv@v10` does not exist, because astral publishes only
+  full version tags. The runner resolves every action before a job
+  starts, so every python-ci job failed in 2 seconds, even with uv off.
+  Fixed by pinning a release SHA.
+- CodeQL flagged `@org-defaults` on #2 as an unpinned reference. A tag
+  such as `@v1` gets the same alert, because a tag can move. Callers and
+  third-party actions now pin commit SHAs. See "Versions" in the README.
+- CodeQL found two existing alerts in trailhead's `publish.yml`: its
+  test and build jobs had no `permissions` block. McIndi/trailhead#5
+  sets the workflow token to read-only. Expect the same alert on other
+  repos when step 2 turns on CodeQL.
 
 Still to do on trailhead:
 
-- Try a direct push to `main` and confirm it is rejected.
-- Merge #1. After this PR merges and `v1` is tagged, change #2 to `@v1`,
-  merge it, and add its four checks to the ruleset.
+- Merge #5, then review and merge #3 and #4.
+- After this PR merges and `v1.0.0` is tagged, change #2 to that
+  release's SHA, merge it, and add its four checks to the ruleset.
 
 ## Step 1: fix adapt first
 
