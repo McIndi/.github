@@ -71,7 +71,7 @@ jobs:
         with:
           python-version: ${{ inputs.audit-python-version }}
       - if: inputs.use-uv
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@v10.4.0
       - name: Install
         run: ${{ inputs.install }}
       - name: Lint
@@ -93,7 +93,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - if: inputs.use-uv
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: ${{ matrix.python }}
       - name: Install
@@ -113,7 +113,7 @@ jobs:
         with:
           python-version: ${{ inputs.audit-python-version }}
       - if: inputs.use-uv
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@v10.4.0
       - name: Install
         run: ${{ inputs.install }}
       - name: Audit dependencies
