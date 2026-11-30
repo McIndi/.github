@@ -11,7 +11,7 @@
 #       tags: ["chart-v*"]
 #   jobs:
 #     chart:
-#       uses: McIndi/.github/.github/workflows/helm-chart.yml@v1
+#       uses: McIndi/.github/.github/workflows/helm-chart.yml@SHA  # v1.0.0, see "Versions" in the README
 #       permissions:
 #         contents: read
 #         packages: write
@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v5
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: ${{ inputs.helm-version }}
       - name: Build chart dependencies
@@ -97,7 +97,7 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v5
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: ${{ inputs.helm-version }}
 

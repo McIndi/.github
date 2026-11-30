@@ -5,7 +5,7 @@
 #
 #   jobs:
 #     codeql:
-#       uses: McIndi/.github/.github/workflows/codeql.yml@v1
+#       uses: McIndi/.github/.github/workflows/codeql.yml@SHA  # v1.0.0, see "Versions" in the README
 #       permissions:
 #         contents: read
 #         actions: read

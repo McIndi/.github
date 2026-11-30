@@ -57,7 +57,7 @@ it:
 ```yaml
 jobs:
   ci:
-    uses: McIndi/.github/.github/workflows/python-ci.yml@v1
+    uses: McIndi/.github/.github/workflows/python-ci.yml@<commit SHA> # v1.0.0
     with:
       python-versions: '["3.13", "3.14"]'
       lint: ruff check .
@@ -95,21 +95,35 @@ the caller's file, for example `release.yml`, and the environment.
 
 ### Versions
 
-Callers pin a tag of this repo, such as `@v1`, not `@main`.
+Callers pin the commit SHA of a release, with the release tag in a
+comment:
 
-- A change that keeps every input and output working: merge, then move
-  the `v1` tag to the new commit.
-- A change that breaks a caller: merge, then create `v2`. Callers move
-  when they are ready.
-
-Move a tag with:
-
-```sh
-git tag -f v1 && git push -f origin v1
+```yaml
+uses: McIndi/.github/.github/workflows/python-ci.yml@<commit SHA> # v1.0.0
 ```
 
-Dependabot in each repo (the `github-actions` ecosystem) proposes
-updates to the `uses:` lines, including this repo's tags.
+A tag such as `@v1` can be moved to other code, so CodeQL reports it as
+an "Unpinned tag" alert. A SHA cannot change. Dependabot in each repo
+(the `github-actions` ecosystem) reads the comment, and opens a PR with
+the new SHA and comment when this repo publishes a newer tag.
+
+To release:
+
+1. Merge the change to `main`.
+2. Tag the merge commit with the next version and push the tag. Never
+   move or reuse a version tag. A change that breaks a caller gets a new
+   major version, such as `v2.0.0`.
+
+   ```sh
+   git tag v1.1.0 && git push origin v1.1.0
+   ```
+
+3. Run `scripts/pin-templates.sh v1.1.0`, then merge the changed
+   templates through a PR. New callers then start from that release.
+
+The third-party actions inside the reusable workflows are pinned the same
+way. `actions/*` and `github/*` actions keep their major tags, because
+CodeQL treats those owners as trusted.
 
 ## Workflow templates
 

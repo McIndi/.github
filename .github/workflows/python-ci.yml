@@ -5,7 +5,7 @@
 #
 #   jobs:
 #     ci:
-#       uses: McIndi/.github/.github/workflows/python-ci.yml@v1
+#       uses: McIndi/.github/.github/workflows/python-ci.yml@SHA  # v1.0.0, see "Versions" in the README
 #       with:
 #         python-versions: '["3.12", "3.13", "3.14"]'
 #
@@ -71,7 +71,7 @@ jobs:
         with:
           python-version: ${{ inputs.audit-python-version }}
       - if: inputs.use-uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Install
         run: ${{ inputs.install }}
       - name: Lint
@@ -93,7 +93,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - if: inputs.use-uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: ${{ matrix.python }}
       - name: Install
@@ -113,7 +113,7 @@ jobs:
         with:
           python-version: ${{ inputs.audit-python-version }}
       - if: inputs.use-uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Install
         run: ${{ inputs.install }}
       - name: Audit dependencies
