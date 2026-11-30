@@ -5,9 +5,12 @@
 # On a private repo it needs GitHub Code Security.
 #
 #   on: pull_request
+#   permissions:
+#     contents: read
+#     pull-requests: write  # only with comment-summary-in-pr
 #   jobs:
 #     dependency-review:
-#       uses: McIndi/.github/.github/workflows/dependency-review.yml@v1
+#       uses: McIndi/.github/.github/workflows/dependency-review.yml@SHA  # v1.0.0, see "Versions" in the README
 name: dependency-review
 
 on:
@@ -26,8 +29,9 @@ on:
         type: string
         default: never
 
-permissions:
-  contents: read
+# No permissions block here on purpose. The job inherits the caller's
+# grant: contents read, plus pull-requests write when the caller turns on
+# comment-summary-in-pr. A block here would drop pull-requests to none.
 
 jobs:
   review:
