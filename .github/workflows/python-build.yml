@@ -1,0 +1,117 @@
+# Reusable Python package build for a release. It checks that the tag
+# matches the version in pyproject.toml, builds the sdist and wheel,
+# attests them on a public repo, and uploads them as an artifact.
+#
+# It does not publish. PyPI trusted publishing does not work from inside a
+# reusable workflow (see the pypa/gh-action-pypi-publish README), so the
+# publish jobs stay in the caller. The pypi-release workflow template has
+# the full caller: build here, then TestPyPI, then PyPI.
+#
+# Generalized from trailhead (publish.yml: tag-driven, TestPyPI before
+# PyPI) and adapt (publish-pypi.yml: tag and version check).
+name: python-build
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: Python version for the build.
+        type: string
+        default: "3.14"
+      working-directory:
+        description: Folder that holds pyproject.toml.
+        type: string
+        default: "."
+      tag-prefix:
+        description: Prefix stripped from the tag before the version check.
+        type: string
+        default: v
+      check-version:
+        description: Fail when the tag does not match project.version. A dynamic version (setuptools_scm) skips the check.
+        type: boolean
+        default: true
+      build:
+        description: Build command. It must write to dist/ in the working directory.
+        type: string
+        default: python -m pip install --upgrade pip build && python -m build
+      artifact-name:
+        description: Name of the uploaded artifact.
+        type: string
+        default: dist
+      attest:
+        description: Attest the distributions. GitHub only allows this on public repos for the Free plan.
+        type: boolean
+        default: true
+    outputs:
+      version:
+        description: Version read from the tag, or empty when the run is not for a tag.
+        value: ${{ jobs.build.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # setuptools_scm reads the version from the git tags.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Check the tag against pyproject.toml
+        id: version
+        env:
+          PREFIX: ${{ inputs.tag-prefix }}
+          CHECK: ${{ inputs.check-version }}
+        shell: python
+        run: |
+          import os, sys, tomllib
+          out = open(os.environ["GITHUB_OUTPUT"], "a")
+          if os.environ["GITHUB_REF_TYPE"] != "tag":
+              print("Not a tag run, so there is no version to check.")
+              out.write("version=\n")
+              sys.exit(0)
+          tag = os.environ["GITHUB_REF_NAME"]
+          prefix = os.environ["PREFIX"]
+          expected = tag[len(prefix):] if tag.startswith(prefix) else tag
+          out.write(f"version={expected}\n")
+          project = tomllib.load(open("pyproject.toml", "rb")).get("project", {})
+          actual = project.get("version")
+          if os.environ["CHECK"] != "true":
+              sys.exit(0)
+          if actual is None:
+              print("project.version is dynamic, so the build tool sets it from the tag.")
+              sys.exit(0)
+          if actual != expected:
+              print(f"::error::Tag {tag} (version {expected}) does not match version {actual} in pyproject.toml.")
+              sys.exit(1)
+          print(f"Tag {tag} matches version {actual}.")
+
+      - name: Build
+        run: ${{ inputs.build }}
+
+      - name: Attest the distributions
+        if: inputs.attest && !github.event.repository.private
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ inputs.working-directory }}/dist/*
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ inputs.working-directory }}/dist/
+          if-no-files-found: error

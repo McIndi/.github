@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/McIndi/.github/blob/main/SECURITY.md
+    about: Report it in private. Do not open a public issue.
+  - name: Commercial support and engagements
+    url: https://www.mcindi.com/
+    about: Hire McIndi for DataPower, PKI and agent security work.

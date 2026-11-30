@@ -1,0 +1,161 @@
+# Reusable Helm chart check and publish. It lints the chart, runs
+# helm-unittest when the chart has a tests/ folder, and with push: true
+# packages the chart and pushes it to an OCI registry.
+#
+# Generalized from adapt (helm-ci.yml and publish-chart.yml). The kind
+# install tests in adapt's helm-ci.yml depend on adapt's image, so they
+# stay in that repo.
+#
+#   on:
+#     push:
+#       tags: ["chart-v*"]
+#   jobs:
+#     chart:
+#       uses: McIndi/.github/.github/workflows/helm-chart.yml@v1
+#       permissions:
+#         contents: read
+#         packages: write
+#         id-token: write
+#         attestations: write
+#       with:
+#         chart: charts/adapt
+#         push: true
+name: helm-chart
+
+on:
+  workflow_call:
+    inputs:
+      chart:
+        description: Path to the chart folder.
+        type: string
+        required: true
+      push:
+        description: Package and push the chart. Use it on a chart tag.
+        type: boolean
+        default: false
+      registry:
+        description: OCI registry folder. Empty uses oci://ghcr.io/<owner>/charts in lowercase.
+        type: string
+        default: ""
+      tag-prefix:
+        description: On a tag run, the tag must be this prefix plus the chart version.
+        type: string
+        default: chart-v
+      helm-version:
+        description: Helm version.
+        type: string
+        default: v3.21.4
+      helm-unittest-version:
+        description: helm-unittest plugin version.
+        type: string
+        default: v0.6.3
+      attest:
+        description: Attest the pushed chart. GitHub only allows this on public repos for the Free plan.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ inputs.helm-version }}
+      - name: Build chart dependencies
+        env:
+          CHART: ${{ inputs.chart }}
+        run: |
+          if grep -q '^dependencies:' "$CHART/Chart.yaml"; then
+            helm dependency build "$CHART"
+          fi
+      - name: Helm lint
+        run: helm lint "${{ inputs.chart }}"
+      - name: Helm unittest
+        env:
+          CHART: ${{ inputs.chart }}
+          PLUGIN_VERSION: ${{ inputs.helm-unittest-version }}
+        run: |
+          if [ ! -d "$CHART/tests" ]; then
+            echo "No tests/ folder in $CHART, so helm-unittest does not run."
+            exit 0
+          fi
+          helm plugin install https://github.com/helm-unittest/helm-unittest --version "$PLUGIN_VERSION"
+          helm unittest "$CHART"
+
+  publish:
+    if: inputs.push
+    needs: lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ inputs.helm-version }}
+
+      - name: Check the tag against Chart.yaml
+        id: chart
+        env:
+          CHART: ${{ inputs.chart }}
+          PREFIX: ${{ inputs.tag-prefix }}
+        run: |
+          name=$(helm show chart "$CHART" | awk -F': ' '/^name:/ {print $2}')
+          version=$(helm show chart "$CHART" | awk -F': ' '/^version:/ {print $2}')
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$PREFIX$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match chart version $version. Bump Chart.yaml, commit it, then tag $PREFIX$version."
+            exit 1
+          fi
+
+      - name: Work out the registry
+        id: registry
+        env:
+          REGISTRY: ${{ inputs.registry }}
+        run: |
+          if [ -z "$REGISTRY" ]; then
+            REGISTRY="oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
+          fi
+          echo "url=${REGISTRY,,}" >> "$GITHUB_OUTPUT"
+          echo "path=${REGISTRY#oci://}" | tr '[:upper:]' '[:lower:]' >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        env:
+          CHART: ${{ inputs.chart }}
+        run: |
+          if grep -q '^dependencies:' "$CHART/Chart.yaml"; then
+            helm dependency build "$CHART"
+          fi
+          helm package "$CHART" --destination .chart-package
+
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push
+        id: push
+        env:
+          NAME: ${{ steps.chart.outputs.name }}
+          VERSION: ${{ steps.chart.outputs.version }}
+          REGISTRY: ${{ steps.registry.outputs.url }}
+        run: |
+          helm push ".chart-package/$NAME-$VERSION.tgz" "$REGISTRY" 2>&1 | tee push.log
+          digest=$(awk '/^Digest:/ {print $2}' push.log)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Attest the chart
+        if: inputs.attest && !github.event.repository.private && steps.push.outputs.digest != ''
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ steps.registry.outputs.path }}/${{ steps.chart.outputs.name }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

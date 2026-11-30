@@ -1,0 +1,120 @@
+# Reusable Python CI: an optional lint step, the tests on a matrix of
+# Python versions, and a pip-audit check of the installed dependencies.
+#
+# Call it from a repo:
+#
+#   jobs:
+#     ci:
+#       uses: McIndi/.github/.github/workflows/python-ci.yml@v1
+#       with:
+#         python-versions: '["3.12", "3.13", "3.14"]'
+#
+# A uv project sets use-uv: true and the uv commands, for example
+#   install: uv sync --locked
+#   test: uv run pytest
+#   audit: uv export --locked --no-hashes -o requirements-audit.txt && uvx pip-audit -r requirements-audit.txt
+name: python-ci
+
+on:
+  workflow_call:
+    inputs:
+      python-versions:
+        description: JSON list of Python versions for the test matrix.
+        type: string
+        default: '["3.12", "3.13", "3.14"]'
+      runs-on:
+        description: Runner label for every job.
+        type: string
+        default: ubuntu-latest
+      working-directory:
+        description: Folder that holds pyproject.toml.
+        type: string
+        default: "."
+      use-uv:
+        description: Install uv before the install step.
+        type: boolean
+        default: false
+      install:
+        description: Command that installs the project and its test tools.
+        type: string
+        default: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+      lint:
+        description: Lint command. Empty skips the lint job.
+        type: string
+        default: ""
+      test:
+        description: Test command.
+        type: string
+        default: python -m pytest
+      audit:
+        description: Dependency audit command. Empty skips the audit job.
+        type: string
+        default: python -m pip install pip-audit && python -m pip_audit --skip-editable
+      audit-python-version:
+        description: Python version for the lint and audit jobs.
+        type: string
+        default: "3.14"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    if: inputs.lint != ''
+    runs-on: ${{ inputs.runs-on }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.audit-python-version }}
+      - if: inputs.use-uv
+        uses: astral-sh/setup-uv@v10
+      - name: Install
+        run: ${{ inputs.install }}
+      - name: Lint
+        run: ${{ inputs.lint }}
+
+  test:
+    name: test (Python ${{ matrix.python }})
+    runs-on: ${{ inputs.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(inputs.python-versions) }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - if: inputs.use-uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: ${{ inputs.install }}
+      - name: Test
+        run: ${{ inputs.test }}
+
+  audit:
+    if: inputs.audit != ''
+    runs-on: ${{ inputs.runs-on }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.audit-python-version }}
+      - if: inputs.use-uv
+        uses: astral-sh/setup-uv@v10
+      - name: Install
+        run: ${{ inputs.install }}
+      - name: Audit dependencies
+        run: ${{ inputs.audit }}

@@ -1,0 +1,6 @@
+{
+  "name": "McIndi PyPI release",
+  "description": "Tag-driven release: tests, build, TestPyPI, then PyPI with trusted publishing.",
+  "categories": ["Python", "Deployment"],
+  "filePatterns": ["pyproject.toml$"]
+}

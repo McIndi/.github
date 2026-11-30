@@ -1,0 +1,5 @@
+{
+  "name": "McIndi CodeQL",
+  "description": "CodeQL security-extended scan on pushes, pull requests and each Monday, from the shared McIndi workflow.",
+  "categories": ["Code scanning", "Python", "JavaScript", "TypeScript"]
+}

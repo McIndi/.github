@@ -1,0 +1,45 @@
+# Checks this repo: actionlint on the reusable workflows and the
+# workflow templates, and a check that each template has a valid
+# .properties.json file.
+name: self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: actionlint
+        run: |
+          docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 \
+            -color .github/workflows/*.yml workflow-templates/*.yml
+
+  templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Each template has its properties file
+        shell: python
+        run: |
+          import json, pathlib, sys
+          failed = False
+          for wf in sorted(pathlib.Path("workflow-templates").glob("*.yml")):
+              props = wf.with_suffix(".properties.json")
+              if not props.exists():
+                  print(f"::error file={wf}::{props} is missing")
+                  failed = True
+                  continue
+              data = json.loads(props.read_text())
+              for key in ("name", "description"):
+                  if not data.get(key):
+                      print(f"::error file={props}::{key} is missing")
+                      failed = True
+              print(f"{wf.name}: {data.get('name')}")
+          sys.exit(1 if failed else 0)
