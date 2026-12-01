@@ -1,0 +1,24 @@
+# McIndi CodeQL scan. It calls the shared codeql workflow in McIndi/.github.
+# Results show on the Security tab. Free on public repos only.
+name: CodeQL
+
+on:
+  push:
+    branches: [$default-branch]
+  pull_request:
+  schedule:
+    - cron: "27 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    uses: McIndi/.github/.github/workflows/codeql.yml@v1
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    with:
+      # Add javascript-typescript for a repo with JavaScript.
+      languages: '["python", "actions"]'

@@ -1,0 +1,23 @@
+# McIndi Python CI. It calls the shared python-ci workflow in McIndi/.github.
+# Change the inputs to fit this repo, or replace the job with your own steps.
+name: CI
+
+on:
+  push:
+    branches: [$default-branch]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: McIndi/.github/.github/workflows/python-ci.yml@v1
+    with:
+      python-versions: '["3.12", "3.13", "3.14"]'
+      # lint: ruff check .
+      # A uv project:
+      # use-uv: true
+      # install: uv sync --locked
+      # test: uv run pytest

@@ -1,0 +1,6 @@
+{
+  "name": "McIndi Helm chart",
+  "description": "Helm lint and unit tests, and on a chart-v tag a push to the GHCR OCI chart registry.",
+  "categories": ["Kubernetes", "Deployment"],
+  "filePatterns": ["Chart.yaml$"]
+}

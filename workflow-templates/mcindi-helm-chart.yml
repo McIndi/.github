@@ -1,0 +1,26 @@
+# McIndi Helm chart. It lints the chart on pull requests, and on a
+# chart-v<version> tag pushes it to oci://ghcr.io/mcindi/charts.
+name: Helm chart
+
+on:
+  pull_request:
+    paths: ["charts/**"]
+  push:
+    branches: [$default-branch]
+    paths: ["charts/**"]
+    tags: ["chart-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  chart:
+    uses: McIndi/.github/.github/workflows/helm-chart.yml@v1
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      chart: charts/CHART-NAME
+      push: ${{ startsWith(github.ref, 'refs/tags/chart-v') }}

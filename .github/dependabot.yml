@@ -1,0 +1,16 @@
+# Dependabot for this repo: keep the actions in the reusable workflows and
+# templates up to date. Dependabot config is not inherited by other repos.
+# docs/dependabot-example.yml is a starting point for them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /workflow-templates
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      github-actions:
+        patterns:
+          - "*"

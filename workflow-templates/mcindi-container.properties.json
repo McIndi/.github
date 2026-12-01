@@ -1,0 +1,6 @@
+{
+  "name": "McIndi container image",
+  "description": "Multi-arch image to GHCR with SBOM, provenance and a signed build attestation, from the shared McIndi workflow.",
+  "categories": ["Docker", "Containers", "Deployment"],
+  "filePatterns": ["Dockerfile$", "Containerfile$"]
+}

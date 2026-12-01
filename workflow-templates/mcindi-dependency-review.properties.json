@@ -1,0 +1,5 @@
+{
+  "name": "McIndi dependency review",
+  "description": "Blocks pull requests that add a dependency with a known high or critical vulnerability.",
+  "categories": ["Dependency management", "Code scanning"]
+}

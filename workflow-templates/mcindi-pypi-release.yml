@@ -1,0 +1,64 @@
+# McIndi PyPI release. A v* tag runs the tests, builds the package, publishes
+# it to TestPyPI, then to PyPI, with trusted publishing (no tokens).
+#
+# Before the first run:
+# 1. Add this repo as a trusted publisher on pypi.org and test.pypi.org,
+#    with this workflow's file name and the environments pypi and testpypi.
+# 2. Create the pypi and testpypi environments in Settings > Environments.
+#    Add a required reviewer on pypi if a person should approve each release.
+#
+# The publish jobs stay in this file because trusted publishing does not
+# work from inside a reusable workflow.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: McIndi/.github/.github/workflows/python-ci.yml@v1
+
+  build:
+    needs: ci
+    uses: McIndi/.github/.github/workflows/python-build.yml@v1
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+  testpypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/${{ github.event.repository.name }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  pypi:
+    needs: testpypi
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/${{ github.event.repository.name }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

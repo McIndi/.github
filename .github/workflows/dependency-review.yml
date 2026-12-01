@@ -1,0 +1,45 @@
+# Reusable dependency review for pull requests. It fails a PR that adds a
+# dependency with a known vulnerability at or above fail-on-severity.
+#
+# It needs the dependency graph, which is on by default for public repos.
+# On a private repo it needs GitHub Code Security.
+#
+#   on: pull_request
+#   permissions:
+#     contents: read
+#     pull-requests: write  # only with comment-summary-in-pr
+#   jobs:
+#     dependency-review:
+#       uses: McIndi/.github/.github/workflows/dependency-review.yml@SHA  # v1.0.0, see "Versions" in the README
+name: dependency-review
+
+on:
+  workflow_call:
+    inputs:
+      fail-on-severity:
+        description: low, moderate, high or critical.
+        type: string
+        default: high
+      deny-licenses:
+        description: Comma-separated SPDX IDs to block. Empty blocks none.
+        type: string
+        default: ""
+      comment-summary-in-pr:
+        description: always, on-failure or never. A value other than never needs pull-requests write in the caller.
+        type: string
+        default: never
+
+# No permissions block here on purpose. The job inherits the caller's
+# grant: contents read, plus pull-requests write when the caller turns on
+# comment-summary-in-pr. A block here would drop pull-requests to none.
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: ${{ inputs.fail-on-severity }}
+          deny-licenses: ${{ inputs.deny-licenses }}
+          comment-summary-in-pr: ${{ inputs.comment-summary-in-pr }}

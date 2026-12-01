@@ -1,0 +1,26 @@
+# McIndi container image. It builds on pull requests, and on main and v*
+# tags it pushes a multi-arch image to GHCR with an SBOM, provenance and a
+# signed attestation.
+name: Container image
+
+on:
+  push:
+    branches: [$default-branch]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    uses: McIndi/.github/.github/workflows/container.yml@v1
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      # image: ghcr.io/mcindi/<name>
+      push: ${{ github.event_name != 'pull_request' }}
+      platforms: linux/amd64,linux/arm64

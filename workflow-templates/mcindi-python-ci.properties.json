@@ -1,0 +1,6 @@
+{
+  "name": "McIndi Python CI",
+  "description": "Tests on several Python versions, an optional lint step and a pip-audit check, from the shared McIndi workflow.",
+  "categories": ["Python", "Continuous integration"],
+  "filePatterns": ["pyproject.toml$", "requirements.*[.]txt$"]
+}
