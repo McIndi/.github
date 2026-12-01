@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   codeql:
-    uses: McIndi/.github/.github/workflows/codeql.yml@v1
+    uses: McIndi/.github/.github/workflows/codeql.yml@cbce0454e3265af6a229018eaddf830363bdbd43 # v1.0.0
     permissions:
       contents: read
       actions: read

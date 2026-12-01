@@ -20,11 +20,11 @@ permissions:
 
 jobs:
   ci:
-    uses: McIndi/.github/.github/workflows/python-ci.yml@v1
+    uses: McIndi/.github/.github/workflows/python-ci.yml@cbce0454e3265af6a229018eaddf830363bdbd43 # v1.0.0
 
   build:
     needs: ci
-    uses: McIndi/.github/.github/workflows/python-build.yml@v1
+    uses: McIndi/.github/.github/workflows/python-build.yml@cbce0454e3265af6a229018eaddf830363bdbd43 # v1.0.0
     permissions:
       contents: read
       id-token: write
