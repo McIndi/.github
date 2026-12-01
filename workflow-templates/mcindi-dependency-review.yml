@@ -10,6 +10,6 @@ permissions:
 
 jobs:
   dependency-review:
-    uses: McIndi/.github/.github/workflows/dependency-review.yml@v1
+    uses: McIndi/.github/.github/workflows/dependency-review.yml@cbce0454e3265af6a229018eaddf830363bdbd43 # v1.0.0
     with:
       fail-on-severity: high
